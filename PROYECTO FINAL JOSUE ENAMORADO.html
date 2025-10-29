@@ -1,0 +1,730 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>ERP Global – Demo Web (HTML + JS)</title>
+<style>
+:root{
+  --bg:#0b1220; --bg2:#0f172a; --panel:#0b1328; --edge:#1f2937;
+  --ink:#e5e7eb; --muted:#94a3b8; --soft:#cbd5e1;
+  --acc1:#22d3ee; --acc2:#60a5fa; --ok:#34d399; --warn:#f59e0b; --bad:#fb7185;
+  --chip:#0b1220; --chip-b:#334155; --card:#0d1324;
+  --shadow:0 10px 30px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:linear-gradient(180deg,var(--bg2),var(--bg) 55%,var(--bg2));color:var(--ink);font-family:Inter,system-ui,Segoe UI,Roboto,Ubuntu,Arial,sans-serif}
+a{color:#93c5fd;text-decoration:none}
+a:hover{text-decoration:underline}
+/* Layout */
+.app{display:grid;grid-template-columns:280px 1fr;grid-template-rows:auto 1fr;min-height:100vh}
+header{grid-column:1/3;display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--edge);backdrop-filter:blur(6px);position:sticky;top:0;background:rgba(11,18,32,.75);z-index:30}
+.brand{display:flex;gap:12px;align-items:center}
+.brand .logo{width:34px;height:34px;border-radius:9px;background:radial-gradient(circle at 30% 30%, var(--acc1), transparent 60%),radial-gradient(circle at 70% 70%, var(--acc2), transparent 60%),linear-gradient(135deg,#18335a,#0e1a33);box-shadow:var(--shadow)}
+.brand h1{font-size:16px;margin:0;letter-spacing:.4px}
+header .search{display:flex;gap:8px;align-items:center}
+.search input{width:280px;padding:10px 12px;border-radius:10px;border:1px solid var(--edge);background:var(--panel);color:var(--ink)}
+.search button{padding:10px 12px;border-radius:10px;border:1px solid var(--edge);background:linear-gradient(180deg,#1f2a44,#14203a);color:var(--ink);cursor:pointer}
+.search button:hover{filter:brightness(1.15)}
+.sidebar{border-right:1px solid var(--edge);background:linear-gradient(180deg,#0a1223,#0b1220);padding:14px;position:sticky;top:62px;height:calc(100vh - 62px);overflow:auto}
+.main{padding:18px}
+.section{display:none;animation:fade .2s ease}
+.section.active{display:block}
+@keyframes fade{from{opacity:.2;transform:translateY(6px)}to{opacity:1;transform:none}}
+/* Sidebar nav */
+.nav{display:flex;flex-direction:column;gap:8px}
+.nav button{width:100%;text-align:left;padding:12px;border-radius:10px;border:1px solid var(--edge);background:linear-gradient(180deg,#0e1a33,#0a1327);color:var(--ink);cursor:pointer;display:flex;align-items:center;gap:10px}
+.nav button.active{outline:2px solid var(--acc2)}
+.nav .chip{margin-left:auto;font-size:12px;background:var(--chip);border:1px solid var(--chip-b);padding:2px 8px;border-radius:999px;color:var(--soft)}
+/* Cards, tables, forms */
+.grid{display:grid;gap:14px}
+.grid.cols-3{grid-template-columns:repeat(3,1fr)}
+.grid.cols-2{grid-template-columns:repeat(2,1fr)}
+@media(max-width:1100px){.app{grid-template-columns:1fr}.sidebar{position:static;height:auto}.grid.cols-3{grid-template-columns:repeat(1,1fr)}}
+.card{background:linear-gradient(180deg,#0f1730,#0b142a);border:1px solid var(--edge);border-radius:14px;padding:16px;box-shadow:var(--shadow)}
+.card h3{margin:0 0 10px 0;font-size:16px}
+.kpi{display:flex;align-items:center;justify-content:space-between}
+.kpi .num{font-size:28px;font-weight:700}
+table{width:100%;border-collapse:separate;border-spacing:0 8px}
+thead th{text-align:left;font-size:13px;color:var(--soft)}
+tbody tr{background:var(--card);border:1px solid var(--edge)}
+tbody td{padding:10px 12px;border-top:1px solid var(--edge);border-bottom:1px solid var(--edge)}
+tbody tr:first-child td{border-top-left-radius:10px;border-top-right-radius:10px}
+tbody tr:last-child td{border-bottom-left-radius:10px;border-bottom-right-radius:10px;border-bottom:1px solid var(--edge)}
+.badge{padding:4px 8px;border-radius:999px;border:1px solid var(--chip-b);background:var(--chip);font-size:12px;color:var(--soft)}
+.btn{padding:10px 12px;border-radius:10px;border:1px solid var(--edge);background:linear-gradient(180deg,#1f2a44,#14203a);color:var(--ink);cursor:pointer}
+.btn:hover{filter:brightness(1.15)}
+.btn.ghost{background:transparent}
+.btn.primary{background:linear-gradient(180deg,#3b82f6,#2563eb);border-color:#1d4ed8}
+.btn.success{background:linear-gradient(180deg,#34d399,#059669);border-color:#047857}
+.btn.warn{background:linear-gradient(180deg,#f59e0b,#d97706);border-color:#b45309}
+.input, select{padding:10px 12px;border-radius:10px;border:1px solid var(--edge);background:var(--panel);color:var(--ink)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+/* Modal */
+.modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:50}
+.modal{width:min(680px,92vw);background:linear-gradient(180deg,#111a34,#0c152c);border:1px solid var(--edge);border-radius:14px;padding:16px;box-shadow:var(--shadow)}
+.modal h3{margin-top:0}
+.toast{position:fixed;right:18px;bottom:18px;display:none;background:#0b1220;border:1px solid var(--edge);padding:12px 16px;border-radius:12px;box-shadow:var(--shadow)}
+footer{margin-top:18px;color:var(--muted);font-size:12px;text-align:center}
+kbd{background:#111827;border:1px solid #374151;border-bottom-width:3px;border-radius:6px;padding:1px 6px;color:#cbd5e1}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <div class="logo" aria-hidden="true"></div>
+      <h1>ERP Global – Demo Web</h1>
+    </div>
+    <div class="search" role="search">
+      <input id="q" placeholder="Buscar productos, documentos, OP... (Ctrl+/)" aria-label="Buscar">
+      <button class="btn" id="btnSearch">Buscar</button>
+    </div>
+  </header>
+
+  <aside class="sidebar">
+    <div class="nav" role="navigation" aria-label="Secciones">
+      <button data-target="inicio" class="active">🏠 Inicio</button>
+      <button data-target="entidades">🏗 Entidades<span class="chip" id="chipEntidades">0</span></button>
+      <button data-target="documentos">📄 Documentos<span class="chip" id="chipDocs">0</span></button>
+      <button data-target="inventario">📦 Inventario<span class="chip" id="chipInv">0</span></button>
+      <button data-target="produccion">🏭 Producción<span class="chip" id="chipOP">0</span></button>
+      <button data-target="contabilidad">📚 Contabilidad</button>
+      <button data-target="seguridad">🔐 Seguridad</button>
+      <button data-target="acerca">ℹ Acerca</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <!-- INICIO -->
+    <section id="inicio" class="section active">
+      <div class="grid cols-3">
+        <div class="card">
+          <h3>Resumen</h3>
+          <div class="kpi"><span>Productos</span><span class="num" id="kpiProductos">0</span></div>
+          <div class="kpi"><span>Documentos</span><span class="num" id="kpiDocumentos">0</span></div>
+          <div class="kpi"><span>Stock total</span><span class="num" id="kpiStock">0</span></div>
+        </div>
+        <div class="card">
+          <h3>Acciones rápidas</h3>
+          <div class="row">
+            <button class="btn primary" id="btnNuevoDoc">➕ Nuevo documento</button>
+            <button class="btn success" id="btnNuevaOP">🏭 Nueva OP</button>
+            <button class="btn" id="btnNuevoProducto">🧩 Nuevo producto</button>
+          </div>
+          <p style="color:var(--muted);margin-top:10px">Todo es <b>demo local</b> (no base de datos). Útil para practicar flujos y UI.</p>
+        </div>
+        <div class="card">
+          <h3>Tips</h3>
+          <ul>
+            <li>Pulsa <kbd>Ctrl</kbd> + <kbd>/</kbd> para ir al buscador.</li>
+            <li>Usa los filtros encima de cada tabla.</li>
+            <li>Abre y cierra modales con <kbd>Esc</kbd>.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ENTIDADES -->
+    <section id="entidades" class="section">
+      <div class="card">
+        <h3>Catálogo de Productos</h3>
+        <div class="row" style="margin-bottom:10px">
+          <input class="input" id="filtroProducto" placeholder="Filtrar por nombre o SKU">
+          <select id="filtroTipo">
+            <option value="">Todos los tipos</option>
+            <option value="MATERIA_PRIMA">Materia Prima</option>
+            <option value="SEMI_ELABORADO">Semi Elaborado</option>
+            <option value="PRODUCTO_TERMINADO">Producto Terminado</option>
+          </select>
+          <button class="btn" id="btnExportProductos">Exportar CSV</button>
+        </div>
+        <table aria-label="Tabla de productos">
+          <thead><tr><th>SKU</th><th>Nombre</th><th>Tipo</th><th>UM</th><th>Activo</th><th></th></tr></thead>
+          <tbody id="tablaProductos"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- DOCUMENTOS -->
+    <section id="documentos" class="section">
+      <div class="card">
+        <h3>Documentos comerciales</h3>
+        <div class="row" style="margin-bottom:10px">
+          <select id="filtroDocTipo">
+            <option value="">Todos</option>
+            <option value="PEDIDO">Pedido</option>
+            <option value="ORDEN_COMPRA">Orden de Compra</option>
+            <option value="FACTURA_VENTA">Factura Venta</option>
+            <option value="FACTURA_COMPRA">Factura Compra</option>
+          </select>
+          <select id="filtroDocEstado">
+            <option value="">Cualquier estado</option>
+            <option value="BORRADOR">Borrador</option>
+            <option value="APROBADO">Aprobado</option>
+            <option value="CERRADO">Cerrado</option>
+            <option value="ANULADO">Anulado</option>
+          </select>
+          <button class="btn" id="btnNuevoDoc2">➕ Nuevo documento</button>
+        </div>
+        <table aria-label="Tabla de documentos">
+          <thead><tr><th>ID</th><th>Tipo</th><th>Fecha</th><th>Moneda</th><th>Neto</th><th>Impuestos</th><th>Total</th><th>Estado</th><th></th></tr></thead>
+        <tbody id="tablaDocumentos"></tbody></table>
+      </div>
+    </section>
+
+    <!-- INVENTARIO -->
+    <section id="inventario" class="section">
+      <div class="card">
+        <h3>Stock por producto y ubicación</h3>
+        <div class="row" style="margin-bottom:10px">
+          <input id="filtroInv" class="input" placeholder="Buscar producto o lote">
+          <button class="btn" id="btnAjustePos">+ Ajuste</button>
+          <button class="btn warn" id="btnAjusteNeg">- Ajuste</button>
+          <button class="btn ghost" id="btnTransferir">⇄ Transferir</button>
+        </div>
+        <table aria-label="Tabla de inventario">
+          <thead><tr><th>Producto</th><th>Lote</th><th>Ubicación</th><th>Cantidad</th></tr></thead>
+          <tbody id="tablaInventario"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- PRODUCCIÓN -->
+    <section id="produccion" class="section">
+      <div class="card">
+        <h3>Órdenes de producción</h3>
+        <div class="row" style="margin-bottom:10px">
+          <select id="filtroOPEstado">
+            <option value="">Cualquiera</option>
+            <option value="PLANIFICADA">Planificada</option>
+            <option value="EN_PROCESO">En Proceso</option>
+            <option value="TERMINADA">Terminada</option>
+            <option value="CANCELADA">Cancelada</option>
+          </select>
+          <button class="btn success" id="btnNuevaOP2">🏭 Nueva OP</button>
+          <button class="btn ghost" id="btnConsumirMP">Consumir MP</button>
+          <button class="btn ghost" id="btnIngresarPT">Ingresar PT</button>
+        </div>
+        <table aria-label="Tabla de órdenes de producción">
+          <thead><tr><th>ID</th><th>Producto</th><th>Cant. Plan</th><th>Inicio</th><th>Fin</th><th>Estado</th><th></th></tr></thead>
+          <tbody id="tablaOP"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- CONTABILIDAD -->
+    <section id="contabilidad" class="section">
+      <div class="card">
+        <h3>Asientos contables</h3>
+        <div class="row" style="margin-bottom:10px">
+          <button class="btn" id="btnNuevoAsiento">➕ Nuevo asiento</button>
+        </div>
+        <table aria-label="Tabla de asientos">
+          <thead><tr><th>ID</th><th>Fecha</th><th>Libro</th><th>Moneda</th><th>Glosa</th><th></th></tr></thead>
+          <tbody id="tablaAsientos"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SEGURIDAD -->
+    <section id="seguridad" class="section">
+      <div class="card">
+        <h3>Usuarios y roles</h3>
+        <div class="row" style="margin-bottom:10px">
+          <button class="btn" id="btnNuevoUsuario">➕ Usuario</button>
+          <button class="btn" id="btnNuevoRol">➕ Rol</button>
+        </div>
+        <div class="grid cols-2">
+          <div>
+            <h3 style="margin-top:0">Usuarios</h3>
+            <table aria-label="Tabla de usuarios">
+              <thead><tr><th>Username</th><th>Nombre</th><th>Activo</th><th>Roles</th><th></th></tr></thead>
+              <tbody id="tablaUsuarios"></tbody>
+            </table>
+          </div>
+          <div>
+            <h3 style="margin-top:0">Roles</h3>
+            <table aria-label="Tabla de roles">
+              <thead><tr><th>Rol</th><th>Asignados</th><th></th></tr></thead>
+              <tbody id="tablaRoles"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ACERCA -->
+    <section id="acerca" class="section">
+      <div class="card">
+        <h3>Acerca de esta demo</h3>
+        <p>Interfaz web basada en el censo de entidades, documentos, inventario, producción y contabilidad del proyecto de Base de Datos. Funciona 100% en el navegador con datos de ejemplo (puedes exportar CSV).</p>
+        <ul>
+          <li>Secciones: Entidades, Documentos, Inventario, Producción, Contabilidad y Seguridad.</li>
+          <li>Componentes: tablas filtrables, modales de alta/edición, toasts, exportación.</li>
+          <li>Accesibilidad: atajos, etiquetas ARIA, contraste alto.</li>
+        </ul>
+        <p style="color:var(--muted)">© 2025 – Demo UI</p>
+      </div>
+    </section>
+
+    <footer>Hecho con HTML, CSS y JavaScript (sin frameworks).</footer>
+  </main>
+</div>
+
+<!-- MODAL GENÉRICO -->
+<div class="modal-backdrop" id="backdrop" role="dialog" aria-modal="true" aria-hidden="true">
+  <div class="modal">
+    <div class="row" style="justify-content:space-between">
+      <h3 id="modalTitle">Título</h3>
+      <button class="btn ghost" id="btnClose">✕</button>
+    </div>
+    <div id="modalBody"></div>
+    <div class="row" style="justify-content:flex-end;margin-top:12px">
+      <button class="btn ghost" id="btnCancel">Cancelar</button>
+      <button class="btn primary" id="btnSave">Guardar</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast">Acción realizada</div>
+
+<script>
+/* ------------------ Estado y datos de ejemplo ------------------ */
+const state = {
+  productos:[
+    {sku:'ALG-001', nombre:'Algodón grado A', tipo:'MATERIA_PRIMA', um:'KG', activo:true},
+    {sku:'HIL-010', nombre:'Hilo 40/2 blanco', tipo:'MATERIA_PRIMA', um:'KG', activo:true},
+    {sku:'TEL-200', nombre:'Tela popelina blanca', tipo:'SEMI_ELABORADO', um:'M', activo:true},
+    {sku:'CAM-001', nombre:'Camisa manga larga Talla M', tipo:'PRODUCTO_TERMINADO', um:'UND', activo:true},
+    {sku:'CAM-002', nombre:'Camisa manga corta Talla L', tipo:'PRODUCTO_TERMINADO', um:'UND', activo:true}
+  ],
+  documentos:[
+    {id:1001,tipo:'ORDEN_COMPRA',fecha:'2025-10-10',moneda:'GTQ',neto:12000,impuestos:1440,total:13440,estado:'APROBADO'},
+    {id:1002,tipo:'PEDIDO',fecha:'2025-10-12',moneda:'USD',neto:8000,impuestos:0,total:8000,estado:'BORRADOR'},
+    {id:1003,tipo:'FACTURA_VENTA',fecha:'2025-10-18',moneda:'GTQ',neto:6200,impuestos:744,total:6944,estado:'CERRADO'}
+  ],
+  inventario:[
+    {producto:'ALG-001', lote:'L-ALG-2409', ubicacion:'PLANTA LVT-BIN-01', cantidad:1200},
+    {producto:'TEL-200', lote:'L-TEL-2501', ubicacion:'ALMACEN LVT-A1', cantidad:350},
+    {producto:'CAM-001', lote:'L-CAM-2510', ubicacion:'ALMACEN LVT-P1', cantidad:180}
+  ],
+  ops:[
+    {id:5001, producto:'CAM-001', cantidad:300, inicio:'2025-10-15', fin:'', estado:'EN_PROCESO'},
+    {id:5002, producto:'CAM-002', cantidad:250, inicio:'2025-10-20', fin:'2025-10-25', estado:'TERMINADA'}
+  ],
+  asientos:[
+    {id:9001, fecha:'2025-10-18', libro:'LOCAL', moneda:'GTQ', glosa:'Venta factura 1003'},
+    {id:9002, fecha:'2025-10-20', libro:'LOCAL', moneda:'GTQ', glosa:'Consumo MP OP-5001'}
+  ],
+  usuarios:[
+    {username:'admin', nombre:'Administrador', activo:true, roles:['ADMIN','AUDITOR']},
+    {username:'operador1', nombre:'Operador Planta', activo:true, roles:['PRODUCCION']}
+  ],
+  roles:[
+    {nombre:'ADMIN', asignados:1},
+    {nombre:'AUDITOR', asignados:1},
+    {nombre:'PRODUCCION', asignados:1}
+  ]
+};
+
+// utilidades
+function fmt(n){return n.toLocaleString('es-GT',{minimumFractionDigits:0})}
+function money(n){return n.toLocaleString('es-GT',{minimumFractionDigits:2})}
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.style.display='block';setTimeout(()=>t.style.display='none',1800)}
+function openModal(title, bodyHTML, onSave){
+  document.getElementById('modalTitle').textContent = title;
+  const body = document.getElementById('modalBody'); body.innerHTML = bodyHTML;
+  const backdrop = document.getElementById('backdrop'); backdrop.style.display='flex'; backdrop.setAttribute('aria-hidden','false');
+  const save = document.getElementById('btnSave'); const cancel = document.getElementById('btnCancel');
+  // limpiar listeners anteriores:
+  save.replaceWith(save.cloneNode(true)); cancel.replaceWith(cancel.cloneNode(true));
+  const btnSave = document.getElementById('btnSave'); const btnCancel = document.getElementById('btnCancel');
+  btnSave.addEventListener('click', ()=>{ if(onSave) onSave(); });
+  btnCancel.addEventListener('click', closeModal);
+  document.getElementById('btnClose').onclick = closeModal;
+  window.onkeydown = (e)=>{ if(e.key==='Escape') closeModal(); };
+}
+function closeModal(){
+  document.getElementById('backdrop').style.display='none';
+  document.getElementById('backdrop').setAttribute('aria-hidden','true');
+  window.onkeydown = null;
+}
+
+function bindNav(){
+  document.querySelectorAll('.nav button').forEach(btn=>{
+    btn.onclick=()=>{
+      document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      const tgt = btn.getAttribute('data-target');
+      document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+      document.getElementById(tgt).classList.add('active');
+    };
+  });
+}
+
+function renderKPIs(){
+  document.getElementById('kpiProductos').textContent = fmt(state.productos.length);
+  document.getElementById('kpiDocumentos').textContent = fmt(state.documentos.length);
+  const stock = state.inventario.reduce((a,b)=>a + (b.cantidad||0), 0);
+  document.getElementById('kpiStock').textContent = fmt(stock);
+  document.getElementById('chipEntidades').textContent = state.productos.length;
+  document.getElementById('chipDocs').textContent = state.documentos.length;
+  document.getElementById('chipInv').textContent = state.inventario.length;
+  document.getElementById('chipOP').textContent = state.ops.length;
+}
+
+function renderProductos(){
+  const tbody = document.getElementById('tablaProductos'); tbody.innerHTML='';
+  const term = (document.getElementById('filtroProducto').value||'').toLowerCase();
+  const tipo = document.getElementById('filtroTipo').value;
+  state.productos
+    .filter(p => (!term || p.nombre.toLowerCase().includes(term) || p.sku.toLowerCase().includes(term)) && (!tipo || p.tipo===tipo))
+    .forEach(p=>{
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${p.sku}</td><td>${p.nombre}</td><td><span class="badge">${p.tipo}</span></td><td>${p.um}</td><td>${p.activo?'Sí':'No'}</td>
+      <td class="row"><button class="btn ghost" data-edit="${p.sku}">Editar</button><button class="btn warn" data-del="${p.sku}">Eliminar</button></td>`;
+      tbody.appendChild(tr);
+    });
+  tbody.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>editarProducto(b.getAttribute('data-edit')));
+  tbody.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>eliminarProducto(b.getAttribute('data-del')));
+}
+function editarProducto(sku){
+  const p = state.productos.find(x=>x.sku===sku);
+  openModal('Editar producto', `
+    <div class="grid cols-2">
+      <label>SKU<br><input id="pSku" class="input" value="${p.sku}" disabled></label>
+      <label>UM<br><input id="pUM" class="input" value="${p.um}"></label>
+      <label>Nombre<br><input id="pNombre" class="input" value="${p.nombre}"></label>
+      <label>Tipo<br>
+        <select id="pTipo">
+          <option ${p.tipo==='MATERIA_PRIMA'?'selected':''}>MATERIA_PRIMA</option>
+          <option ${p.tipo==='SEMI_ELABORADO'?'selected':''}>SEMI_ELABORADO</option>
+          <option ${p.tipo==='PRODUCTO_TERMINADO'?'selected':''}>PRODUCTO_TERMINADO</option>
+        </select>
+      </label>
+      <label>Activo<br><select id="pActivo"><option ${p.activo?'selected':''} value="true">Sí</option><option ${!p.activo?'selected':''} value="false">No</option></select></label>
+    </div>
+  `, ()=>{
+    p.nombre = document.getElementById('pNombre').value.trim();
+    p.um = document.getElementById('pUM').value.trim();
+    p.tipo = document.getElementById('pTipo').value;
+    p.activo = document.getElementById('pActivo').value==='true';
+    renderProductos(); closeModal(); toast('Producto actualizado');
+  });
+}
+function eliminarProducto(sku){
+  if(!confirm('¿Eliminar producto '+sku+'?')) return;
+  const i = state.productos.findIndex(x=>x.sku===sku); if(i>=0) state.productos.splice(i,1);
+  renderProductos(); renderKPIs(); toast('Producto eliminado');
+}
+
+function renderDocumentos(){
+  const tbody = document.getElementById('tablaDocumentos'); tbody.innerHTML='';
+  const tipo = document.getElementById('filtroDocTipo').value;
+  const est = document.getElementById('filtroDocEstado').value;
+  state.documentos
+    .filter(d => (!tipo || d.tipo===tipo) && (!est || d.estado===est))
+    .forEach(d=>{
+      const tr=document.createElement('tr');
+      tr.innerHTML = `<td>${d.id}</td><td><span class="badge">${d.tipo}</span></td><td>${d.fecha}</td>
+      <td>${d.moneda}</td><td>${money(d.neto)}</td><td>${money(d.impuestos)}</td><td>${money(d.total)}</td><td>${d.estado}</td>
+      <td class="row"><button class="btn ghost" data-ver="${d.id}">Ver</button><button class="btn" data-estado="${d.id}">Estado</button></td>`;
+      tbody.appendChild(tr);
+    });
+  tbody.querySelectorAll('[data-ver]').forEach(b=>b.onclick=()=>verDocumento(+b.getAttribute('data-ver')));
+  tbody.querySelectorAll('[data-estado]').forEach(b=>b.onclick=()=>cambiarEstado(+b.getAttribute('data-estado')));
+}
+function verDocumento(id){
+  const d = state.documentos.find(x=>x.id===id);
+  openModal('Documento #'+id, `
+    <p><b>Tipo:</b> ${d.tipo} — <b>Fecha:</b> ${d.fecha}</p>
+    <p><b>Moneda:</b> ${d.moneda}</p>
+    <p><b>Neto:</b> ${money(d.neto)} — <b>Impuestos:</b> ${money(d.impuestos)} — <b>Total:</b> ${money(d.total)}</p>
+    <p><b>Estado:</b> ${d.estado}</p>
+  `, null);
+  document.getElementById('btnSave').style.display='none';
+}
+function cambiarEstado(id){
+  const d = state.documentos.find(x=>x.id===id);
+  openModal('Cambiar estado', `
+    <label>Estado<br>
+      <select id="nuevoEstado">
+        <option ${d.estado==='BORRADOR'?'selected':''}>BORRADOR</option>
+        <option ${d.estado==='APROBADO'?'selected':''}>APROBADO</option>
+        <option ${d.estado==='CERRADO'?'selected':''}>CERRADO</option>
+        <option ${d.estado==='ANULADO'?'selected':''}>ANULADO</option>
+      </select>
+    </label>
+  `, ()=>{
+    d.estado = document.getElementById('nuevoEstado').value;
+    closeModal(); renderDocumentos(); toast('Estado actualizado');
+  });
+}
+function nuevoDocumento(){
+  openModal('Nuevo documento', `
+    <div class="grid cols-2">
+      <label>Tipo<br>
+        <select id="ndTipo">
+          <option>PEDIDO</option><option>ORDEN_COMPRA</option><option>FACTURA_VENTA</option><option>FACTURA_COMPRA</option>
+        </select>
+      </label>
+      <label>Fecha<br><input id="ndFecha" class="input" type="date" value="${new Date().toISOString().slice(0,10)}"></label>
+      <label>Moneda<br><select id="ndMoneda"><option>GTQ</option><option>USD</option><option>EUR</option></select></label>
+      <label>Neto<br><input id="ndNeto" class="input" type="number" step="0.01" value="0"></label>
+      <label>Impuestos<br><input id="ndImp" class="input" type="number" step="0.01" value="0"></label>
+    </div>
+  `, ()=>{
+    const id = Math.max(0,...state.documentos.map(x=>x.id)) + 1;
+    const neto = +document.getElementById('ndNeto').value||0;
+    const imp = +document.getElementById('ndImp').value||0;
+    state.documentos.unshift({
+      id, tipo:document.getElementById('ndTipo').value,
+      fecha:document.getElementById('ndFecha').value, moneda:document.getElementById('ndMoneda').value,
+      neto, impuestos:imp, total:neto+imp, estado:'BORRADOR'
+    });
+    closeModal(); renderDocumentos(); renderKPIs(); toast('Documento creado');
+  });
+}
+
+function renderInventario(){
+  const tbody = document.getElementById('tablaInventario'); tbody.innerHTML='';
+  const term = (document.getElementById('filtroInv').value||'').toLowerCase();
+  state.inventario
+    .filter(i => !term || i.producto.toLowerCase().includes(term) || i.lote.toLowerCase().includes(term))
+    .forEach(i=>{
+      const tr=document.createElement('tr');
+      tr.innerHTML=<td>${i.producto}</td><td>${i.lote}</td><td>${i.ubicacion}</td><td>${i.cantidad}</td>;
+      tbody.appendChild(tr);
+    });
+}
+function ajusteInventario(sign){
+  openModal((sign>0?'+':'-')+' Ajuste de inventario', `
+    <div class="grid cols-2">
+      <label>Producto<br><input id="aiProd" class="input" placeholder="SKU (ej. CAM-001)"></label>
+      <label>Cantidad<br><input id="aiCant" class="input" type="number" step="0.001" value="1"></label>
+      <label>Lote<br><input id="aiLote" class="input" placeholder="Opcional"></label>
+      <label>Ubicación<br><input id="aiUbic" class="input" placeholder="Ej. ALMACEN LVT-P1"></label>
+    </div>
+  `, ()=>{
+    const reg = {producto:aiProd.value.trim(), lote:aiLote.value.trim()||'SN', ubicacion:aiUbic.value.trim()||'GEN', cantidad:sign*Math.abs(+aiCant.value||0)};
+    state.inventario.unshift(reg); closeModal(); renderInventario(); renderKPIs(); toast('Ajuste registrado');
+  });
+}
+function transferir(){
+  openModal('Transferencia', `
+    <div class="grid cols-2">
+      <label>Producto<br><input id="trProd" class="input"></label>
+      <label>Cantidad<br><input id="trCant" class="input" type="number" value="1"></label>
+      <label>Desde<br><input id="trOri" class="input" placeholder="Ubicación origen"></label>
+      <label>Hacia<br><input id="trDes" class="input" placeholder="Ubicación destino"></label>
+    </div>
+  `, ()=>{
+    const cant=+trCant.value||0;
+    state.inventario.unshift({producto:trProd.value,lote:'SN',ubicacion:trDes.value,cantidad:cant});
+    state.inventario.unshift({producto:trProd.value,lote:'SN',ubicacion:trOri.value,cantidad:-cant});
+    closeModal(); renderInventario(); toast('Transferencia creada');
+  });
+}
+
+function renderOP(){
+  const tbody = document.getElementById('tablaOP'); tbody.innerHTML='';
+  const est = document.getElementById('filtroOPEstado').value;
+  state.ops.filter(o=>!est || o.estado===est).forEach(o=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${o.id}</td><td>${o.producto}</td><td>${o.cantidad}</td><td>${o.inicio||''}</td><td>${o.fin||''}</td><td>${o.estado}</td>
+    <td class="row"><button class="btn ghost" data-op="${o.id}">Avanzar</button></td>`;
+    tbody.appendChild(tr);
+  });
+  tbody.querySelectorAll('[data-op]').forEach(b=>b.onclick=()=>avanzarOP(+b.getAttribute('data-op')));
+}
+function nuevaOP(){
+  openModal('Nueva orden de producción', `
+    <div class="grid cols-2">
+      <label>Producto<br><input id="opProd" class="input" placeholder="SKU PT (ej. CAM-001)"></label>
+      <label>Cantidad plan<br><input id="opCant" class="input" type="number" value="100"></label>
+      <label>Inicio<br><input id="opIni" class="input" type="date" value="${new Date().toISOString().slice(0,10)}"></label>
+      <label>Prioridad<br><input id="opPri" class="input" type="number" value="1"></label>
+    </div>
+  `, ()=>{
+    const id = Math.max(0,...state.ops.map(x=>x.id))+1;
+    state.ops.unshift({id, producto:opProd.value.trim(), cantidad:+opCant.value||0, inicio:opIni.value, fin:'', estado:'PLANIFICADA'});
+    closeModal(); renderOP(); renderKPIs(); toast('OP creada');
+  });
+}
+function avanzarOP(id){
+  const op = state.ops.find(x=>x.id===id);
+  const sec = ['PLANIFICADA','EN_PROCESO','TERMINADA']; let i = sec.indexOf(op.estado);
+  if(i<sec.length-1){ op.estado = sec[i+1]; if(op.estado==='TERMINADA') op.fin = new Date().toISOString().slice(0,10); toast('OP '+op.estado) }
+  renderOP();
+}
+function consumirMP(){
+  openModal('Consumir MP', `
+    <div class="grid cols-2">
+      <label>OP<br><input id="cOP" class="input" placeholder="ID OP"></label>
+      <label>Producto MP<br><input id="cProd" class="input" placeholder="SKU MP"></label>
+      <label>Cantidad<br><input id="cCant" class="input" type="number" value="1"></label>
+      <label>Ubicación<br><input id="cUb" class="input" placeholder="PLANTA LVT-BIN-01"></label>
+    </div>
+  `, ()=>{
+    state.inventario.unshift({producto:cProd.value,lote:'SN',ubicacion:cUb.value,cantidad:-Math.abs(+cCant.value||0)});
+    closeModal(); renderInventario(); toast('Consumo registrado');
+  });
+}
+function ingresarPT(){
+  openModal('Ingresar PT', `
+    <div class="grid cols-2">
+      <label>OP<br><input id="rOP" class="input" placeholder="ID OP"></label>
+      <label>Producto PT<br><input id="rProd" class="input" placeholder="SKU PT"></label>
+      <label>Cantidad<br><input id="rCant" class="input" type="number" value="1"></label>
+      <label>Ubicación<br><input id="rUb" class="input" placeholder="ALMACEN LVT-P1"></label>
+    </div>
+  `, ()=>{
+    state.inventario.unshift({producto:rProd.value,lote:'SN',ubicacion:rUb.value,cantidad:Math.abs(+rCant.value||0)});
+    closeModal(); renderInventario(); toast('Ingreso registrado');
+  });
+}
+
+function renderAsientos(){
+  const tbody = document.getElementById('tablaAsientos'); tbody.innerHTML='';
+  state.asientos.forEach(a=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${a.id}</td><td>${a.fecha}</td><td>${a.libro}</td><td>${a.moneda}</td><td>${a.glosa}</td>
+    <td class="row"><button class="btn ghost" data-ver="${a.id}">Ver</button></td>`;
+    tbody.appendChild(tr);
+  });
+  tbody.querySelectorAll('[data-ver]').forEach(b=>b.onclick=()=>{
+    const a = state.asientos.find(x=>x.id==b.getAttribute('data-ver'));
+    openModal('Asiento #'+a.id, <p><b>Fecha:</b> ${a.fecha}</p><p><b>Libro:</b> ${a.libro}</p><p><b>Moneda:</b> ${a.moneda}</p><p><b>Glosa:</b> ${a.glosa}</p>, null);
+    document.getElementById('btnSave').style.display='none';
+  });
+}
+function nuevoAsiento(){
+  openModal('Nuevo asiento', `
+    <div class="grid cols-2">
+      <label>Fecha<br><input id="asFecha" class="input" type="date" value="${new Date().toISOString().slice(0,10)}"></label>
+      <label>Moneda<br><select id="asMoneda"><option>GTQ</option><option>USD</option></select></label>
+      <label>Libro<br><select id="asLibro"><option>LOCAL</option><option>IFRS</option></select></label>
+      <label>Glosa<br><input id="asGlosa" class="input"></label>
+    </div>
+  `, ()=>{
+    const id = Math.max(0,...state.asientos.map(x=>x.id))+1;
+    state.asientos.unshift({id, fecha:asFecha.value, libro:asLibro.value, moneda:asMoneda.value, glosa:asGlosa.value});
+    closeModal(); renderAsientos(); toast('Asiento creado');
+  });
+}
+
+function renderUsuarios(){
+  const tu = document.getElementById('tablaUsuarios'); tu.innerHTML='';
+  state.usuarios.forEach(u=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${u.username}</td><td>${u.nombre}</td><td>${u.activo?'Sí':'No'}</td><td>${u.roles.join(', ')}</td>
+    <td class="row"><button class="btn ghost" data-role="${u.username}">Asignar rol</button></td>`;
+    tu.appendChild(tr);
+  });
+  tu.querySelectorAll('[data-role]').forEach(b=>b.onclick=()=>asignarRol(b.getAttribute('data-role')));
+
+  const tr = document.getElementById('tablaRoles'); tr.innerHTML='';
+  state.roles.forEach(r=>{
+    const row=document.createElement('tr');
+    row.innerHTML=<td>${r.nombre}</td><td>${r.asignados}</td><td></td>;
+    tr.appendChild(row);
+  });
+}
+function nuevoUsuario(){
+  openModal('Nuevo usuario', `
+    <div class="grid cols-2">
+      <label>Username<br><input id="usUser" class="input"></label>
+      <label>Nombre<br><input id="usName" class="input"></label>
+      <label>Activo<br><select id="usAct"><option value="true">Sí</option><option value="false">No</option></select></label>
+    </div>
+  `, ()=>{
+    state.usuarios.push({username:usUser.value.trim(), nombre:usName.value.trim(), activo:usAct.value==='true', roles:[]});
+    closeModal(); renderUsuarios(); toast('Usuario creado');
+  });
+}
+function nuevoRol(){
+  openModal('Nuevo rol', <label>Nombre del rol<br><input id="rolName" class="input"></label>, ()=>{
+    state.roles.push({nombre:rolName.value.trim(), asignados:0}); closeModal(); renderUsuarios(); toast('Rol creado');
+  });
+}
+function asignarRol(username){
+  const u = state.usuarios.find(x=>x.username===username);
+  openModal('Asignar rol a '+username, `
+    <label>Rol<br><select id="selRol">${state.roles.map(r=><option>${r.nombre}</option>).join('')}</select></label>
+  `, ()=>{
+    const rol = selRol.value; if(!u.roles.includes(rol)){ u.roles.push(rol); const r = state.roles.find(x=>x.nombre===rol); r.asignados++ }
+    closeModal(); renderUsuarios(); toast('Rol asignado');
+  });
+}
+
+function exportCSV(){
+  const lines = ['sku,nombre,tipo,um,activo'].concat(state.productos.map(p=>[p.sku,p.nombre,p.tipo,p.um,p.activo].map(v=>"${String(v).replaceAll('"','""')}").join(',')));
+  const blob = new Blob([lines.join('\n')], {type:'text/csv'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href=url; a.download='productos.csv'; a.click();
+  setTimeout(()=>URL.revokeObjectURL(url), 1000);
+}
+
+function bindEvents(){
+  document.getElementById('filtroProducto').oninput = renderProductos;
+  document.getElementById('filtroTipo').onchange = renderProductos;
+  document.getElementById('btnExportProductos').onclick = exportCSV;
+
+  document.getElementById('filtroDocTipo').onchange = renderDocumentos;
+  document.getElementById('filtroDocEstado').onchange = renderDocumentos;
+
+  document.getElementById('filtroInv').oninput = renderInventario;
+  document.getElementById('btnAjustePos').onclick = ()=>ajusteInventario(+1);
+  document.getElementById('btnAjusteNeg').onclick = ()=>ajusteInventario(-1);
+  document.getElementById('btnTransferir').onclick = transferir;
+
+  document.getElementById('filtroOPEstado').onchange = renderOP;
+  document.getElementById('btnConsumirMP').onclick = consumirMP;
+  document.getElementById('btnIngresarPT').onclick = ingresarPT;
+
+  document.getElementById('btnNuevoAsiento').onclick = nuevoAsiento;
+
+  document.getElementById('btnNuevoUsuario').onclick = nuevoUsuario;
+  document.getElementById('btnNuevoRol').onclick = nuevoRol;
+
+  document.getElementById('btnNuevoDoc').onclick = nuevoDocumento;
+  document.getElementById('btnNuevoDoc2').onclick = nuevoDocumento;
+  document.getElementById('btnNuevaOP').onclick = nuevaOP;
+  document.getElementById('btnNuevaOP2').onclick = nuevaOP;
+
+  document.getElementById('btnSearch').onclick = doSearch;
+  window.addEventListener('keydown', (e)=>{
+    if(e.ctrlKey && e.key === '/') { document.getElementById('q').focus(); e.preventDefault(); }
+  });
+}
+function doSearch(){
+  const term = (document.getElementById('q').value||'').toLowerCase();
+  const foundP = state.productos.find(p => p.sku.toLowerCase()===term || p.nombre.toLowerCase().includes(term));
+  const foundD = state.documentos.find(d => String(d.id)===term);
+  if(foundP){
+    document.querySelector('.nav button[data-target="entidades"]').click();
+    document.getElementById('filtroProducto').value = foundP.sku;
+    renderProductos();
+    toast('Producto encontrado');
+  }else if(foundD){
+    document.querySelector('.nav button[data-target="documentos"]').click();
+    renderDocumentos();
+    toast('Documento encontrado');
+  }else{
+    toast('Sin resultados');
+  }
+}
+
+/* ------------------ Init ------------------ */
+bindNav();
+bindEvents();
+renderKPIs();
+renderProductos();
+renderDocumentos();
+renderInventario();
+renderOP();
+renderAsientos();
+renderUsuarios();
+</script>
+</body>
+</html>
